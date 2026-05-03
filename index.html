@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Fire Protok: PUZZLE [BETA]</title>
+<style>
+    :root { --bg: #0a0a0a; --panel: #141414; --primary: #00ffcc; --accent: #ff0055; --text: #fff; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+    .bg-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity 0.5s; }
+    .bg-fire { background: radial-gradient(circle at center, #2a1000 0%, #000 70%); }
+    .bg-water { background: radial-gradient(circle at center, #001a2a 0%, #000 70%); }
+    .bg-brain { background: repeating-linear-gradient(45deg, #1a001a, #1a001a 10px, #000 10px, #000 20px); }
+    .bg-active { opacity: 1; }
+    .game-box { position: relative; z-index: 10; width: 650px; max-width: 95%; background: var(--panel); border: 1px solid #333; border-radius: 16px; padding: 25px; box-shadow: 0 0 40px rgba(0,0,0,0.9); text-align: center; }
+    h1 { font-size: 2em; margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 0 10px rgba(0,255,200,0.3); }
+    .beta { color: #555; font-size: 11px; letter-spacing: 2px; display: block; margin-bottom: 15px; }
+    .stats { display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; font-weight: bold; border: 1px solid #333; }
+    .ek { color: gold; }
+    .btn-reset { background: transparent; border: 1px solid #ff4444; color: #ff4444; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+    .btn-reset:hover { background: #ff4444; color: #fff; }
+    .task-area { background: #050505; border-left: 4px solid var(--accent); padding: 15px; text-align: left; border-radius: 0 8px 8px 0; margin-bottom: 15px; min-height: 80px; }
+    .t-label { color: #666; font-size: 11px; text-transform: uppercase; margin-bottom: 5px; }
+    .t-text { font-size: 18px; color: #fff; margin-bottom: 8px; font-family: monospace; line-height: 1.4; }
+    .t-ex { background: #111; padding: 5px 10px; border-radius: 4px; color: #00ffcc; font-style: italic; font-size: 13px; display: inline-block; border: 1px solid #333; }
+    .hint-box { margin-top: 10px; padding: 8px; background: #1a1100; border: 1px dashed #ffaa00; color: #ffaa00; border-radius: 4px; display: none; font-size: 13px; }
+    input { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; background: #0a0a0a; border: 2px solid #333; color: var(--primary); border-radius: 6px; outline: none; font-family: monospace; }
+    input:focus { border-color: var(--primary); }
+    .controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; margin-top: 15px; }
+    button { padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; text-transform: uppercase; font-size: 12px; color: #fff; }
+    .btn-run { background: var(--primary); color: #000; grid-column: span 4; }
+    .btn-run:hover { opacity: 0.9; }
+    .btn-h { background: #222; color: #ffaa00; border: 1px solid #ffaa00; }
+    .btn-g { background: #222; color: #2196f3; border: 1px solid #2196f3; }
+    .btn-s { background: #222; color: #9c27b0; border: 1px solid #9c27b0; }
+    .msg { min-height: 20px; margin-top: 10px; font-weight: bold; font-size: 14px; }
+    .ok { color: var(--primary); } .err { color: #ff4444; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 100; justify-content: center; align-items: center; }
+    .m-content { background: #141414; border: 1px solid #444; padding: 25px; width: 450px; max-width: 90%; border-radius: 10px; color: #fff; }
+    .m-content h2 { color: var(--accent); margin: 0 0 15px 0; text-align: center; }
+    .close { float: right; font-size: 24px; cursor: pointer; color: #666; }
+    .s-item { background: #1a1a1a; padding: 12px; margin: 8px 0; border-radius: 6px; display: flex; justify-content: space-between; cursor: pointer; border: 1px solid transparent; }
+    .s-item:hover { border-color: #555; background: #222; }
+    .price { color: gold; font-weight: bold; }
+    #lang { position: absolute; top: 15px; right: 15px; background: #222; color: #fff; border: 1px solid #444; padding: 4px 8px; border-radius: 4px; z-index: 20; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="bg-layer bg-fire" id="bg-f"></div>
+<div class="bg-layer bg-water" id="bg-w"></div>
+<div class="bg-layer bg-brain" id="bg-b"></div>
+
+<select id="lang">
+    <option value="en">EN</option><option value="ru" selected>RU</option>
+    <option value="kk">KK</option><option value="be">BE</option>
+    <option value="zh">ZH</option><option value="ja">JA</option>
+    <option value="pl">PL</option><option value="de">DE</option>
+</select>
+
+<div class="game-box">
+    <h1>Fire Protok</h1>
+    <span class="beta">[PUZZLE EDITION]</span>
+    <div class="stats">
+        <div><span style="color:#888">LVL:</span> <b id="lvl">1</b>/50 <button class="btn-reset" id="btn-rst">🔄 RESET</button></div>
+        <span class="ek">💰 <span id="ek">0</span> EK</span>
+    </div>
+    <div class="task-area">
+        <div class="t-label" id="t-mission">MISSION:</div>
+        <div class="t-text" id="t-task">Loading...</div>
+        <div class="t-ex"><span id="t-exlbl">Format:</span> <span id="t-ex">...</span></div>
+        <div class="hint-box" id="t-hint"></div>
+    </div>
+    <input type="text" id="inp" placeholder="Enter code..." autocomplete="off">
+    <div class="controls">
+        <button class="btn-run" id="btn-run">EXECUTE</button>
+        <button class="btn-h" id="btn-h">💡 HINT</button>
+        <button class="btn-g" id="btn-g">📘 GUIDE</button>
+        <button class="btn-s" id="btn-s">🛒 SHOP</button>
+    </div>
+    <div class="msg" id="msg"></div>
+</div>
+
+<div class="modal" id="m-shop">
+    <div class="m-content">
+        <span class="close" id="c-shop">&times;</span>
+        <h2 id="s-title">🛒 MARKET</h2>
+        <div class="s-item" id="buy-theme"><span id="s-theme">🎨 Cyber Theme</span><span class="price">50 EK</span></div>
+        <div class="s-item" id="buy-hint"><span id="s-hint">📦 +3 Hints</span><span class="price">20 EK</span></div>
+    </div>
+</div>
+
+<div class="modal" id="m-guide">
+    <div class="m-content">
+        <span class="close" id="c-guide">&times;</span>
+        <h2 id="g-title">📘 GUIDE</h2>
+        <div id="g-content" style="line-height:1.5; font-size:13px;"></div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const $ = id => document.getElementById(id);
+    const L = {
+        en: { m:"MISSION:", ex:"Format:", run:"EXECUTE", h:"💡 HINT", g:"📘 GUIDE", s:"🛒 SHOP", rst:"RESET",
+            st:"🛒 MARKET", th:"🎨 Cyber Theme", hp:"📦 +3 Hints", gt:"📘 PYTHON BASICS",
+            gc: "<b>Vars:</b> <code>x=10</code><br><b>Print:</b> <code>print('Hi')</code><br><b>Lists:</b> <code>[0,1]</code> idx 0<br><b>Math:</b> <code>%</code> = remainder<br><b>Str:</b> <code>'abc'</code> len 3",
+            ok:"✅ ACCESS GRANTED! +5 EK", err:"❌ SYNTAX ERROR", noH:"No hints!", noE:"Need EK!",
+            win:"🧠 SYSTEM HACKED!", wd:"All 50 puzzles solved.", rb:"REBOOT" },
+        ru: { m:"ЗАДАЧА:", ex:"Формат:", run:"ЗАПУСТИТЬ", h:"💡 ПОДСКАЗКА", g:"📘 ГАЙД", s:"🛒 МАГАЗИН", rst:"СБРОС",
+            st:"🛒 РЫНОК", th:"🎨 Кибер Тема", hp:"📦 +3 Подсказки", gt:"📘 PYTHON БАЗА",
+            gc: "<b>Переменные:</b> <code>x=10</code><br><b>Вывод:</b> <code>print('Hi')</code><br><b>Списки:</b> <code>[0,1]</code> индекс 0<br><b>Математика:</b> <code>%</code> = остаток от деления<br><b>Строки:</b> <code>'abc'</code> длина 3",
+            ok:"✅ ДОСТУП РАЗРЕШЁН! +5 EK", err:"❌ ОШИБКА СИНТАКСИСА", noH:"Нет подсказок!", noE:"Мало EK!",
+            win:"🧠 СИСТЕМА ВЗЛОМАНА!", wd:"Все 50 головоломок решены.", rb:"ПЕРЕЗАГРУЗКА" },
+        kk: { m:"ТАПСЫРМА:", ex:"Үлгі:", run:"ІСКЕ ҚОСУ", h:"💡 КЕҢЕС", g:"📘 ГАЙД", s:"🛒 ДҮКЕН", rst:"Тазалау", st:"🛒 ДҮКЕН", ok:"✅ ДҰРЫС!", err:"❌ ҚАТЕ!", noH:"Жоқ!", noE:"Аз!", win:"🧠 ЖЕҢІС!", wd:"Аяқталды.", rb:"ҚАЙТА" },
+        be: { m:"ЗАДАЧА:", ex:"Фармат:", run:"ЗАПУСЦІЦЬ", h:"💡 ПАДКАЗКА", g:"📘 ГАЙД", s:"🛒 КРАМА", rst:"Скід", st:"🛒 КРАМА", ok:"✅ ДАБРА!", err:"❌ ПАМЫЛКА!", noH:"Няма!", noE:"Мала!", win:"🧠 ПЕРАМОГА!", wd:"Гатова.", rb:"РЕСТАРТ" },
+        zh: { m:"任务:", ex:"格式:", run:"执行", h:"💡 提示", g:"📘 指南", s:"🛒 商店", rst:"重置", st:"🛒 商店", ok:"✅ 正确!", err:"❌ 错误!", noH:"无!", noE:"不足!", win:"🧠 胜利!", wd:"完成.", rb:"重启" },
+        ja: { m:"任務:", ex:"形式:", run:"実行", h:"💡 ヒント", g:"📘 ガイド", s:"🛒 ショップ", rst:"リセット", st:"🛒 ショップ", ok:"✅ 正解!", err:"❌ 間違い!", noH:"なし!", noE:"不足!", win:"🧠 勝利!", wd:"完了.", rb:"再起動" },
+        pl: { m:"ZADANIE:", ex:"Format:", run:"URUCHOM", h:"💡 PODPOWIEDŹ", g:"📘 PORADNIK", s:"🛒 SKLEP", rst:"Reset", st:"🛒 SKLEP", ok:"✅ OK!", err:"❌ BŁĄD!", noH:"Brak!", noE:"Brak!", win:"🧠 WYGRANA!", wd:"Koniec.", rb:"RESTART" },
+        de: { m:"AUFGABE:", ex:"Format:", run:"STARTEN", h:"💡 TIPP", g:"📘 GUIDE", s:"🛒 LADEN", rst:"Reset", st:"🛒 LADEN", ok:"✅ RICHTIG!", err:"❌ FEHLER!", noH:"Keine!", noE:"Wenig!", win:"🧠 SIEG!", wd:"Fertig.", rb:"NEUSTART" }
+    };
+
+    let lang = 'ru', lvl = 1, ek = 0, hints = 2, maxLvl = 50;
+
+    const LVLS = [
+        {t:{en:"Assign 10 to x", ru:"Присвой x значение 10"}, ex:"var=val", h:{en:"x=10", ru:"x=10"}, a:["x=10"], tp:"var"},
+        {t:{en:"Print 'Start'", ru:"Выведи 'Start'"}, ex:"print('txt')", h:{en:"print('start')", ru:"print('start')"}, a:["start"], tp:"var"},
+        {t:{en:"Var 'speed' is 100", ru:"Переменная 'speed' равна 100"}, ex:"name=num", h:{en:"speed=100", ru:"speed=100"}, a:["speed=100"], tp:"var"},
+        {t:{en:"Type of 55?", ru:"Тип данных числа 55?"}, ex:"type", h:{en:"int", ru:"int"}, a:["int"], tp:"log"},
+        {t:{en:"Type of 'Hello'?", ru:"Тип данных 'Hello'?"}, ex:"type", h:{en:"str", ru:"str"}, a:["str"], tp:"log"},
+        {t:{en:"True or False: 5>2", ru:"True/False: 5>2"}, ex:"bool", h:{en:"true", ru:"true"}, a:["true"], tp:"log"},
+        {t:{en:"True or False: 2>5", ru:"True/False: 2>5"}, ex:"bool", h:{en:"false", ru:"false"}, a:["false"], tp:"log"},
+        {t:{en:"Comment symbol", ru:"Символ комментария"}, ex:"# or //", h:{en:"#", ru:"#"}, a:["#"], tp:"var"},
+        {t:{en:"Boolean for 'Yes'", ru:"Булево значение 'Да'"}, ex:"bool", h:{en:"true", ru:"true"}, a:["true"], tp:"log"},
+        {t:{en:"Boolean for 'No'", ru:"Булево значение 'Нет'"}, ex:"bool", h:{en:"false", ru:"false"}, a:["false"], tp:"log"},
+        {t:{en:"Index of 'A' in ['A','B']", ru:"Индекс 'A' в ['A','B']"}, ex:"idx", h:{en:"0", ru:"0"}, a:["0"], tp:"log"},
+        {t:{en:"Index of 'B' in ['A','B']", ru:"Индекс 'B' в ['A','B']"}, ex:"idx", h:{en:"1", ru:"1"}, a:["1"], tp:"log"},
+        {t:{en:"Item at idx 0 in [10,20]", ru:"Элемент под индексом 0 в [10,20]"}, ex:"val", h:{en:"10", ru:"10"}, a:["10"], tp:"math"},
+        {t:{en:"Item at idx 1 in [10,20]", ru:"Элемент под индексом 1 в [10,20]"}, ex:"val", h:{en:"20", ru:"20"}, a:["20"], tp:"math"},
+        {t:{en:"Len of [1,2,3]", ru:"Длина списка [1,2,3]"}, ex:"num", h:{en:"3", ru:"3"}, a:["3"], tp:"math"},
+        {t:{en:"Idx of 'z' in ['x','y','z']", ru:"Индекс 'z' в ['x','y','z']"}, ex:"idx", h:{en:"2", ru:"2"}, a:["2"], tp:"log"},
+        {t:{en:"First idx of any list", ru:"Первый индекс любого списка"}, ex:"num", h:{en:"0", ru:"0"}, a:["0"], tp:"log"},
+        {t:{en:"Create list: 1 and 2", ru:"Создай список: 1 и 2"}, ex:"[a,b]", h:{en:"[1,2]", ru:"[1,2]"}, a:["[1,2]","[1, 2]"], tp:"var"},
+        {t:{en:"Idx of 5 in [1,5,9]", ru:"Индекс 5 в [1,5,9]"}, ex:"idx", h:{en:"1", ru:"1"}, a:["1"], tp:"log"},
+        {t:{en:"Len of ['a','b','c','d']", ru:"Длина ['a','b','c','d']"}, ex:"num", h:{en:"4", ru:"4"}, a:["4"], tp:"math"},
+        {t:{en:"Len of 'fire'", ru:"Длина слова 'fire'"}, ex:"num", h:{en:"4", ru:"4"}, a:["4"], tp:"math"},
+        {t:{en:"Reverse 'ab'", ru:"Реверс 'ab'"}, ex:"str", h:{en:"ba", ru:"ba"}, a:["ba"], tp:"log"},
+        {t:{en:"Reverse 'abc'", ru:"Реверс 'abc'"}, ex:"str", h:{en:"cba", ru:"cba"}, a:["cba"], tp:"log"},
+        {t:{en:"Join 'Fire' + 'Protok'", ru:"Склей 'Fire' и 'Protok'"}, ex:"str", h:{en:"FireProtok", ru:"FireProtok"}, a:["fireprotok"], tp:"var"},
+        {t:{en:"Char at idx 0 in 'Code'", ru:"Символ под индексом 0 в 'Code'"}, ex:"char", h:{en:"C", ru:"C"}, a:["c"], tp:"log"},
+        {t:{en:"Char at idx 1 in 'Code'", ru:"Символ под индексом 1 в 'Code'"}, ex:"char", h:{en:"o", ru:"o"}, a:["o"], tp:"log"},
+        {t:{en:"Len of 'python'", ru:"Длина 'python'"}, ex:"num", h:{en:"6", ru:"6"}, a:["6"], tp:"math"},
+        {t:{en:"Reverse 'top'", ru:"Реверс 'top'"}, ex:"str", h:{en:"pot", ru:"pot"}, a:["pot"], tp:"log"},
+        {t:{en:"Len of '' (empty)", ru:"Длина пустой строки ''"}, ex:"num", h:{en:"0", ru:"0"}, a:["0"], tp:"math"},
+        {t:{en:"Join 'a' + 'b' + 'c'", ru:"Склей 'a'+'b'+'c'"}, ex:"str", h:{en:"abc", ru:"abc"}, a:["abc"], tp:"var"},
+        // --- FIX FOR LEVEL 31 ---
+        {t:{en:"10 % 3 = ? (remainder)", ru:"10 % 3 = ? (остаток)"}, ex:"num", h:{en:"Just type: 1", ru:"Просто введи: 1"}, a:["1", "10%3"], tp:"math"},
+        {t:{en:"10 % 2", ru:"10 % 2"}, ex:"num", h:{en:"0", ru:"0"}, a:["0", "10%2"], tp:"math"},
+        {t:{en:"5 * 5", ru:"5 * 5"}, ex:"num", h:{en:"25", ru:"25"}, a:["25"], tp:"math"},
+        {t:{en:"2 ** 3 (Power)", ru:"2 ** 3 (Степень)"}, ex:"num", h:{en:"8", ru:"8"}, a:["8"], tp:"math"},
+        {t:{en:"√81 (Sqrt)", ru:"√81 (Корень)"}, ex:"num", h:{en:"9", ru:"9"}, a:["9"], tp:"math"},
+        {t:{en:"100 / 10", ru:"100 / 10"}, ex:"num", h:{en:"10", ru:"10"}, a:["10"], tp:"math"},
+        {t:{en:"2 + 2 * 2", ru:"2 + 2 * 2"}, ex:"num", h:{en:"6 (* first)", ru:"6 (сначала *)"}, a:["6"], tp:"math"},
+        {t:{en:"(2+2)*2", ru:"(2+2)*2"}, ex:"num", h:{en:"8", ru:"8"}, a:["8"], tp:"math"},
+        {t:{en:"15 % 4", ru:"15 % 4"}, ex:"num", h:{en:"3", ru:"3"}, a:["3", "15%4"], tp:"math"},
+        {t:{en:"Bits in 2 Bytes", ru:"Бит в 2 байтах"}, ex:"num", h:{en:"16", ru:"16"}, a:["16"], tp:"math"},
+        {t:{en:"Hex for 10", ru:"Hex для 10"}, ex:"char", h:{en:"A", ru:"A"}, a:["a"], tp:"log"},
+        {t:{en:"Binary 101 to Dec", ru:"Binary 101 в Dec"}, ex:"num", h:{en:"5", ru:"5"}, a:["5"], tp:"math"},
+        {t:{en:"Len of 'Fire Protok'", ru:"Длина 'Fire Protok'"}, ex:"num", h:{en:"11", ru:"11"}, a:["11"], tp:"math"},
+        {t:{en:"Idx of 'P' in 'Fire Protok'", ru:"Индекс 'P' в 'Fire Protok'"}, ex:"idx", h:{en:"5", ru:"5"}, a:["5"], tp:"log"},
+        {t:{en:"Reverse 'fire'", ru:"Реверс 'fire'"}, ex:"str", h:{en:"erif", ru:"erif"}, a:["erif"], tp:"log"},
+        {t:{en:"2 ** 10", ru:"2 ** 10"}, ex:"num", h:{en:"1024", ru:"1024"}, a:["1024"], tp:"math"},
+        {t:{en:"1000 % 100", ru:"1000 % 100"}, ex:"num", h:{en:"0", ru:"0"}, a:["0", "1000%100"], tp:"math"},
+        {t:{en:"Join 'Ek' + '0'", ru:"Склей 'Ek' и '0'"}, ex:"str", h:{en:"Ek0", ru:"Ek0"}, a:["ek0"], tp:"var"},
+        {t:{en:"Final Code: Fire2026", ru:"Финальный код: Fire2026"}, ex:"code", h:{en:"Fire2026", ru:"Fire2026"}, a:["fire2026"], tp:"final"}
+    ];
+
+    const ui = { lvl: $('lvl'), ek: $('ek'), task: $('t-task'), ex: $('t-ex'), hint: $('t-hint'), inp: $('inp'), msg: $('msg'), bgF: $('bg-f'), bgW: $('bg-w'), bgB: $('bg-b') };
+    function t(k) { return L[lang][k] || L.en[k]; }
+    function setLang(l) {
+        lang = l; $('t-mission').innerText = t('m'); $('t-exlbl').innerText = t('ex'); $('btn-run').innerText = t('run');
+        $('btn-h').innerText = t('h'); $('btn-g').innerText = t('g'); $('btn-s').innerText = t('s');
+        $('btn-rst').innerText = '🔄 ' + t('rst'); $('s-title').innerText = t('st'); $('s-theme').innerText = t('th');
+        $('s-hint').innerText = t('hp'); $('g-title').innerText = t('gt'); $('g-content').innerHTML = t('gc'); render();
+    }
+    function setBg(tp) { ui.bgF.classList.remove('bg-active'); ui.bgW.classList.remove('bg-active'); ui.bgB.classList.remove('bg-active'); if(tp==='var') ui.bgF.classList.add('bg-active'); else if(tp==='math') ui.bgW.classList.add('bg-active'); else if(tp==='final') ui.bgB.classList.add('bg-active'); else ui.bgF.classList.add('bg-active'); }
+    function render() { const d = LVLS[lvl-1] || LVLS[0]; ui.lvl.innerText = lvl; ui.ek.innerText = ek; ui.task.innerText = d.t[lang] || d.t.en; ui.ex.innerText = d.ex; ui.hint.innerText = "💡 " + (d.h[lang] || d.h.en); ui.hint.style.display = 'none'; ui.inp.value = ''; ui.msg.innerText = ''; ui.inp.focus(); setBg(d.tp); }
+    function norm(s) { return s.trim().toLowerCase().replace(/\s/g,'').replace(/['"]/g,''); }
+    function check() {
+        const d = LVLS[lvl-1]; let val = norm(ui.inp.value);
+        let ok = (lvl===2) ? (val.includes('print') && val.includes('start')) : d.a.some(ans => norm(ans)===val);
+        if(ok) { ui.msg.innerHTML = `<span class="ok">${t('ok')}</span>`; ek += 5; ui.ek.innerText = ek; setTimeout(() => { lvl++; if(lvl > maxLvl) { document.querySelector('.game-box').innerHTML = `<h1 style="color:#ff00ff">🧠 ${t('win')}</h1><p>${t('wd')}</p><p style="color:gold">${ek} EK</p><button class="btn-run" onclick="location.reload()">${t('rb')}</button>`; setBg('final'); } else render(); }, 400); }
+        else { ui.msg.innerHTML = `<span class="err">${t('err')}</span>`; ui.inp.style.borderColor = '#ff4444'; setTimeout(() => ui.inp.style.borderColor = '#333', 300); }
+    }
+    function showHint() { if(hints > 0) { hints--; ui.hint.style.display = 'block'; } else ui.msg.innerHTML = `<span class="err">${t('noH')}</span>`; }
+    function resetGame() { if(confirm('Reset progress?')) { lvl=1; ek=0; hints=2; render(); } }
+    function openModal(id) { $(id).style.display = 'flex'; }
+    function closeModal(id) { $(id).style.display = 'none'; }
+
+    $('btn-run').onclick = check; $('btn-h').onclick = showHint; $('btn-rst').onclick = resetGame;
+    $('btn-g').onclick = () => openModal('m-guide'); $('btn-s').onclick = () => openModal('m-shop');
+    $('c-shop').onclick = () => closeModal('m-shop'); $('c-guide').onclick = () => closeModal('m-guide');
+    $('buy-theme').onclick = () => { if(ek>=50){ ek-=50; ui.ek.innerText=ek; document.documentElement.style.setProperty('--primary','#ff00ff'); document.documentElement.style.setProperty('--accent','#00ffff'); alert('OK'); closeModal('m-shop'); } else alert(t('noE')); };
+    $('buy-hint').onclick = () => { if(ek>=20){ ek-=20; ui.ek.innerText=ek; hints+=3; alert('+3'); closeModal('m-shop'); } else alert(t('noE')); };
+    ui.inp.addEventListener('keypress', e => { if(e.key==='Enter') check(); });
+    $('lang').addEventListener('change', e => setLang(e.target.value));
+    window.onclick = e => { if(e.target.classList.contains('modal')) e.target.style.display='none'; };
+    setLang('ru');
+});
+</script>
+</body>
+</html>
